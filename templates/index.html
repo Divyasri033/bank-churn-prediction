@@ -1,158 +1,1596 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Bank Churn Prediction</title>
-
-    <!-- Bootstrap -->
+    <title>Financial Intelligence Platform | AI Churn Predictor + Bonus Discovery</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Font Awesome -->
+    
+    <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Plaid Link Script -->
+    <script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+    
     <style>
+        /* ... (your existing styles, unchanged) ... */
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1f2937;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            background: linear-gradient(to right, #1e3c72, #2a5298);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
         }
-        .card {
-            border-radius: 15px;
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-bottom: 25px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
-        .btn-custom {
-            background-color: #2a5298;
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
+        }
+
+        .navbar-custom {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 12px 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 1.5rem;
+        }
+
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e5e7eb;
+            padding: 10px 15px;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .btn-primary-custom {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            padding: 12px 35px;
+            border-radius: 50px;
+            font-weight: 600;
             color: white;
+            transition: all 0.3s;
         }
-        .btn-custom:hover {
-            background-color: #1e3c72;
+
+        .btn-primary-custom:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-outline-custom {
+            background: transparent;
+            border: 2px solid var(--primary);
+            padding: 12px 35px;
+            border-radius: 50px;
+            font-weight: 600;
+            color: var(--primary);
+            transition: all 0.3s;
+        }
+
+        .btn-outline-custom:hover {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Auth Modal Styles */
+        .auth-modal .modal-content {
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .auth-modal .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px 20px 0 0;
+        }
+        .auth-tab-btn {
+            cursor: pointer;
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.3s;
+        }
+        .auth-tab-btn.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .user-avatar:hover {
+            transform: scale(1.05);
+        }
+        .dropdown-menu-custom {
+            position: absolute;
+            right: 0;
+            top: 50px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 10px 0;
+            min-width: 200px;
+            z-index: 1000;
+            display: none;
+        }
+        .dropdown-menu-custom.show {
+            display: block;
+        }
+        .dropdown-item-custom {
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .dropdown-item-custom:hover {
+            background: #f3f4f6;
+        }
+
+        .result-card {
+            border-radius: 15px;
+            overflow: hidden;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .probability-circle {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+        }
+
+        .badge-risk {
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .recommendation-item {
+            padding: 10px;
+            margin: 10px 0;
+            background: #f3f4f6;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .feature-bar {
+            height: 8px;
+            background: linear-gradient(90deg, var(--success), var(--warning), var(--danger));
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        .spinner-custom {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .nav-tabs-custom {
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 20px;
+        }
+
+        .nav-tabs-custom .nav-link {
+            border: none;
+            color: #6b7280;
+            font-weight: 600;
+            padding: 12px 25px;
+            transition: all 0.3s;
+        }
+
+        .nav-tabs-custom .nav-link:hover {
+            color: var(--primary);
+            background: transparent;
+        }
+        
+        .nav-tabs-custom .nav-link.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+            background: transparent;
+        }
+
+        /* Notification Styles */
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .notification-item {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .notification-item:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+        .notification-urgent {
+            border-left: 4px solid var(--danger);
+        }
+        .notification-warning {
+            border-left: 4px solid var(--warning);
+        }
+        .notification-info {
+            border-left: 4px solid var(--primary);
+        }
+        .notification-success {
+            border-left: 4px solid var(--success);
+        }
+
+        /* Requirement Card */
+        .requirement-card {
+            transition: all 0.2s;
+        }
+        .requirement-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .progress-bar-custom {
+            transition: width 0.5s ease;
+        }
+
+        /* Plaid Section */
+        .bank-card {
+            border-left: 4px solid var(--primary);
+            transition: all 0.2s;
+        }
+        .bank-card:hover {
+            transform: translateX(5px);
+        }
+
+        @media (max-width: 768px) {
+            .glass-card {
+                padding: 20px;
+            }
+            .btn-primary-custom, .btn-outline-custom {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+
+        .info-tooltip {
+            cursor: help;
+            color: var(--primary);
+            margin-left: 5px;
+        }
+        
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
         }
     </style>
 </head>
 
 <body>
 
-<nav class="navbar navbar-dark bg-dark">
-  <div class="container-fluid">
-    <span class="navbar-brand mb-0 h1">
-        <i class="fa-solid fa-building-columns"></i> Bank AI Churn System
-    </span>
-  </div>
-</nav>
-
-<div class="container mt-5">
-    <div class="card shadow-lg p-4">
-        <h2 class="text-center mb-4">Customer Churn Prediction</h2>
-
-        <form method="POST" onsubmit="showLoader()">
-
-            <div class="row">
-
-                <div class="col-md-6">
-                    <div class="mb-3">
-                        <label class="form-label">Credit Score</label>
-                        <input type="number" name="credit_score" class="form-control" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Country</label>
-                        <select name="country" class="form-select" required>
-                            <option value="France">France</option>
-                            <option value="Germany">Germany</option>
-                            <option value="Spain">Spain</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Gender</label>
-                        <select name="gender" class="form-select" required>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Age</label>
-                        <input type="number" name="age" class="form-control" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Tenure (years)</label>
-                        <input type="number" name="tenure" class="form-control" required>
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-
-                    <div class="mb-3">
-                        <label class="form-label">Balance</label>
-                        <input type="number" step="any" name="balance" class="form-control" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Number of Products</label>
-                        <input type="number" name="products_number" class="form-control" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Has Credit Card</label>
-                        <select name="credit_card" class="form-select">
-                            <option value="1">Yes</option>
-                            <option value="0">No</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Active Member</label>
-                        <select name="active_member" class="form-select">
-                            <option value="1">Yes</option>
-                            <option value="0">No</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Estimated Salary</label>
-                        <input type="number" step="any" name="estimated_salary" class="form-control" required>
-                    </div>
-
-                </div>
-
+<div class="container">
+    <!-- Navigation -->
+    <nav class="navbar-custom">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <i class="fas fa-chart-line" style="color: var(--primary); font-size: 1.8rem;"></i>
+                <span class="navbar-brand ms-2">Financial Intelligence Platform</span>
             </div>
+            <div class="d-flex align-items-center">
+                <div class="notification-bell me-3" onclick="toggleNotificationPanel()">
+                    <i class="fas fa-bell fs-4" style="color: var(--primary);"></i>
+                    <span class="notification-badge" id="notificationCount">0</span>
+                </div>
+                
+                <!-- User Section -->
+                <div id="userSection" style="position: relative;">
+                    <!-- Guest View -->
+                    <div id="guestView" style="display: flex; gap: 10px;">
+                        <button class="btn btn-outline-primary btn-sm" onclick="openAuthModal('signin')">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </button>
+                        <button class="btn btn-primary-custom btn-sm" onclick="openAuthModal('signup')">
+                            <i class="fas fa-user-plus"></i> Sign Up
+                        </button>
+                    </div>
+                    
+                    <!-- User View (hidden initially) - Now includes visible logout button -->
+                    <div id="userView" style="display: none; align-items: center; gap: 10px;">
+                        <div class="user-avatar" onclick="toggleUserMenu()">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                        <div id="userMenu" class="dropdown-menu-custom">
+                            <div class="px-3 py-2 border-bottom">
+                                <strong id="userEmail">user@example.com</strong><br>
+                                <small class="text-muted" id="userName"></small>
+                            </div>
+                            <div class="dropdown-item-custom" onclick="viewHistory()">
+                                <i class="fas fa-history"></i> Prediction History
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <span class="badge bg-success me-2 ms-2" id="apiStatus">
+                    <i class="fas fa-circle" style="font-size: 10px;"></i> Live
+                </span>
+                <span class="text-muted" id="currentTime"></span>
+            </div>
+        </div>
+    </nav>
 
-            <div class="text-center mt-3">
-                <button type="submit" class="btn btn-custom px-5">
-                    <i class="fa-solid fa-chart-line"></i> Predict
+    <!-- NOTIFICATION PANEL -->
+    <div id="notificationPanel" class="glass-card" style="display: none; position: relative; z-index: 1000;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5><i class="fas fa-bell"></i> Notifications & Alerts</h5>
+            <button class="btn btn-sm btn-outline-secondary" onclick="refreshNotifications()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+        <div id="notificationList" style="max-height: 400px; overflow-y: auto;">
+            <div class="text-center text-muted py-3">
+                <div class="spinner-custom" style="width: 30px; height: 30px;"></div>
+                <p>Loading notifications...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLAID BANK CONNECTION SECTION (hidden initially) -->
+    <div class="glass-card" id="plaidSection" style="display: none;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="fas fa-university"></i> 🏦 Linked Bank Accounts</h4>
+            <div>
+                <button class="btn btn-primary-custom btn-sm me-2" onclick="connectBank()">
+                    <i class="fas fa-plus-circle"></i> Connect Bank
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="syncTransactions()">
+                    <i class="fas fa-sync-alt"></i> Sync Transactions
                 </button>
             </div>
-
-        </form>
-
-        <div class="text-center mt-3" id="loader" style="display:none;">
-            <div class="spinner-border text-primary"></div>
-            <p>Analyzing...</p>
         </div>
-
-        {% if prediction %}
-        <div class="alert {% if 'Not' in prediction %}alert-success{% else %}alert-danger{% endif %} mt-4 text-center">
-            <h4>{{ prediction }}</h4>
-            <p>Churn Probability: <strong>{{ probability }}%</strong></p>
-            <span class="badge 
-                {% if risk_level == 'Low' %}bg-success
-                {% elif risk_level == 'Medium' %}bg-warning
-                {% else %}bg-danger{% endif %}">
-                Risk Level: {{ risk_level }}
-            </span>
+        <div id="linkedAccounts">
+            <div class="text-center text-muted py-3">
+                <i class="fas fa-university fa-2x mb-2"></i>
+                <p>No bank accounts linked yet.<br>Click "Connect Bank" to get started!</p>
+                <small class="text-muted">🔒 Your data is encrypted and secure. (Sandbox mode - test credentials: user_good / pass_good)</small>
+            </div>
         </div>
-        {% endif %}
+    </div>
 
+    <!-- REQUIREMENT TRACKER SECTION -->
+    <div class="glass-card" id="trackerSection">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="fas fa-tasks"></i> 📋 Your Active Bonus Requirements</h4>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadRequirements()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+        <div id="requirementsList">
+            <div class="text-center py-3">
+                <div class="spinner-custom" style="width: 30px; height: 30px;"></div>
+                <p>Loading your requirements...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Tabs -->
+    <div class="glass-card">
+        <ul class="nav nav-tabs-custom" id="mainTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="churn-tab" data-bs-toggle="tab" data-bs-target="#churn" type="button" role="tab">
+                    <i class="fas fa-brain"></i> Churn Predictor
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="bonus-tab" data-bs-toggle="tab" data-bs-target="#bonus" type="button" role="tab">
+                    <i class="fas fa-gift"></i> Bonus Discovery
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="optimize-tab" data-bs-toggle="tab" data-bs-target="#optimize" type="button" role="tab">
+                    <i class="fas fa-chart-line"></i> Financial Health
+                </button>
+            </li>
+        </ul>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="mainTabContent">
+            
+            <!-- TAB 1: Churn Prediction -->
+            <div class="tab-pane fade show active" id="churn" role="tabpanel">
+                <div class="row">
+                    <div class="col-lg-7">
+                        <h4 class="mb-3">
+                            <i class="fas fa-user-circle"></i> Customer Profile
+                            <i class="fas fa-info-circle info-tooltip" data-bs-toggle="tooltip" title="Enter customer details for AI-powered churn prediction"></i>
+                        </h4>
+                        
+                        <form id="churnForm">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-chart-simple"></i> Credit Score</label>
+                                        <input type="number" id="creditScore" class="form-control" value="720" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-globe"></i> Country</label>
+                                        <select id="country" class="form-select">
+                                            <option value="France">France</option>
+                                            <option value="Germany">Germany</option>
+                                            <option value="Spain">Spain</option>
+                                            <option value="USA">USA</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-venus-mars"></i> Gender</label>
+                                        <select id="gender" class="form-select">
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-calendar"></i> Age</label>
+                                        <input type="number" id="age" class="form-control" value="35" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-clock"></i> Tenure (years)</label>
+                                        <input type="number" id="tenure" class="form-control" value="3" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-dollar-sign"></i> Balance</label>
+                                        <input type="number" id="balance" class="form-control" value="25000" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-box"></i> Number of Products</label>
+                                        <input type="number" id="numProducts" class="form-control" value="2" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-credit-card"></i> Has Credit Card</label>
+                                        <select id="hasCreditCard" class="form-select">
+                                            <option value="1">Yes</option>
+                                            <option value="0">No</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-user-check"></i> Active Member</label>
+                                        <select id="activeMember" class="form-select">
+                                            <option value="1">Yes</option>
+                                            <option value="0">No</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label"><i class="fas fa-money-bill-wave"></i> Estimated Salary</label>
+                                        <input type="number" id="estimatedSalary" class="form-control" value="75000" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center mt-3">
+                                <button type="button" class="btn btn-primary-custom me-2" onclick="predictChurn()">
+                                    <i class="fas fa-chart-line"></i> Predict Churn Risk
+                                </button>
+                                <button type="reset" class="btn btn-outline-custom">
+                                    <i class="fas fa-eraser"></i> Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="col-lg-5">
+                        <div class="bg-light p-4 rounded" style="background: #f8f9fa;">
+                            <h5 class="text-center mb-3"><i class="fas fa-chart-pie"></i> Quick Stats</h5>
+                            <div class="text-center mb-3">
+                                <canvas id="quickStatsChart" width="200" height="200"></canvas>
+                            </div>
+                            <div class="small text-muted text-center">
+                                <i class="fas fa-lightbulb"></i> AI analyzes 10+ factors to predict churn
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- TAB 2: Bonus Discovery -->
+            <div class="tab-pane fade" id="bonus" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-5">
+                        <h5><i class="fas fa-sliders-h"></i> Filter Bank Bonuses</h5>
+                        <div class="mb-3">
+                            <label class="form-label">Minimum Bonus ($)</label>
+                            <select id="minBonus" class="form-select">
+                                <option value="0">Any</option>
+                                <option value="100">$100+</option>
+                                <option value="300">$300+</option>
+                                <option value="500">$500+</option>
+                                <option value="1000">$1000+</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Effort Level</label>
+                            <select id="effortLevel" class="form-select">
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Bonus Type</label>
+                            <select id="bonusType" class="form-select">
+                                <option value="">All</option>
+                                <option value="checking">Checking</option>
+                                <option value="savings">Savings</option>
+                                <option value="business">Business</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">State</label>
+                            <input type="text" id="state" class="form-control" placeholder="e.g., CA" value="CA">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Monthly Direct Deposit ($)</label>
+                            <input type="number" id="monthlyDD" class="form-control" value="3000">
+                        </div>
+                        <button class="btn btn-primary-custom w-100" onclick="discoverBonuses()">
+                            <i class="fas fa-search"></i> Discover Bonuses
+                        </button>
+                    </div>
+                    <div class="col-md-7">
+                        <h5><i class="fas fa-gift"></i> Recommended Bonuses</h5>
+                        <div id="bonusResults" class="mt-3" style="max-height: 500px; overflow-y: auto;">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-magic"></i> Click "Discover Bonuses" to see personalized offers
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- TAB 3: Financial Health -->
+            <div class="tab-pane fade" id="optimize" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-heartbeat"></i> Your Financial Health Score</h5>
+                        <div class="text-center">
+                            <canvas id="healthGauge" width="200" height="200"></canvas>
+                            <h3 id="healthScore" class="mt-3">--</h3>
+                            <p id="healthRating" class="text-muted">--</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-chart-line"></i> Optimization Plan</h5>
+                        <div id="optimizationPlan">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i> Loading recommendations...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-dollar-sign"></i> Earning Potential</h5>
+                        <div id="earningPotential" class="text-center">
+                            <div class="spinner-custom" style="width: 30px; height: 30px;"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-bullhorn"></i> Next Steps</h5>
+                        <ul id="nextSteps">
+                            <li>Complete your profile</li>
+                            <li>Start with low-effort bonuses</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Results Section (Dynamic) -->
+    <div id="resultsContainer"></div>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal" class="modal fade auth-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="authModalTitle">Welcome</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="d-flex justify-content-center mb-4">
+                    <button class="auth-tab-btn" id="signinTabBtn" onclick="switchAuthTab('signin')">Sign In</button>
+                    <button class="auth-tab-btn" id="signupTabBtn" onclick="switchAuthTab('signup')">Create Account</button>
+                </div>
+                
+                <!-- Sign In Form -->
+                <div id="signinForm">
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="signinEmail" class="form-control" placeholder="you@example.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="signinPassword" class="form-control" placeholder="••••••••">
+                    </div>
+                    <button class="btn btn-primary-custom w-100" onclick="signin()">
+                        <i class="fas fa-sign-in-alt"></i> Sign In
+                    </button>
+                </div>
+                
+                <!-- Sign Up Form -->
+                <div id="signupForm" style="display: none;">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="signupName" class="form-control" placeholder="John Doe">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="signupEmail" class="form-control" placeholder="you@example.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="signupPassword" class="form-control" placeholder="••••••••">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" id="signupConfirmPassword" class="form-control" placeholder="••••••••">
+                    </div>
+                    <button class="btn btn-primary-custom w-100" onclick="signup()">
+                        <i class="fas fa-user-plus"></i> Create Account
+                    </button>
+                </div>
+                
+                <div id="authMessage" class="mt-3 text-center small"></div>
+            </div>
+        </div>
     </div>
 </div>
 
-<footer class="text-center mt-4 text-white">
-    © 2026 Bank Churn ML Project
+<footer class="text-center mt-4 text-white opacity-75">
+    <p><i class="fas fa-shield-alt"></i> AI-Powered Financial Intelligence | Real-time Predictions | SHAP Explainability | Plaid Bank Integration</p>
 </footer>
 
-<script>
-function showLoader() {
-    document.getElementById("loader").style.display = "block";
-}
-</script>
+<!-- Toast Container -->
+<div class="toast-notification" id="toastContainer"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const API_URL = 'http://127.0.0.1:8000';
+    let healthChart = null;
+    let quickStatsChart = null;
+    let notificationPanelVisible = false;
+    let currentSession = null;
+    let plaidHandler = null;
+    
+    // ============================================
+    // AUTHENTICATION FUNCTIONS
+    // ============================================
+    
+    function openAuthModal(tab = 'signin') {
+        switchAuthTab(tab);
+        const modal = new bootstrap.Modal(document.getElementById('authModal'));
+        modal.show();
+    }
+    
+    function switchAuthTab(tab) {
+        const signinForm = document.getElementById('signinForm');
+        const signupForm = document.getElementById('signupForm');
+        const signinTab = document.getElementById('signinTabBtn');
+        const signupTab = document.getElementById('signupTabBtn');
+        const modalTitle = document.getElementById('authModalTitle');
+        
+        if (tab === 'signin') {
+            signinForm.style.display = 'block';
+            signupForm.style.display = 'none';
+            signinTab.classList.add('active');
+            signupTab.classList.remove('active');
+            modalTitle.textContent = 'Welcome Back';
+        } else {
+            signinForm.style.display = 'none';
+            signupForm.style.display = 'block';
+            signinTab.classList.remove('active');
+            signupTab.classList.add('active');
+            modalTitle.textContent = 'Create Account';
+        }
+    }
+    
+    async function signup() {
+        const name = document.getElementById('signupName').value;
+        const email = document.getElementById('signupEmail').value;
+        const password = document.getElementById('signupPassword').value;
+        const confirmPassword = document.getElementById('signupConfirmPassword').value;
+        const messageDiv = document.getElementById('authMessage');
+        
+        if (password !== confirmPassword) {
+            messageDiv.innerHTML = '<span class="text-danger">Passwords do not match!</span>';
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${API_URL}/auth/signup`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, full_name: name })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                messageDiv.innerHTML = '<span class="text-success">Account created! Please check your email to verify.</span>';
+                showToast('Account created successfully! Please check your email.', 'success');
+                setTimeout(() => {
+                    bootstrap.Modal.getInstance(document.getElementById('authModal')).hide();
+                    switchAuthTab('signin');
+                }, 2000);
+            } else {
+                messageDiv.innerHTML = `<span class="text-danger">${data.detail || data.error || 'Signup failed'}</span>`;
+            }
+        } catch (error) {
+            messageDiv.innerHTML = '<span class="text-danger">Network error. Make sure server is running.</span>';
+        }
+    }
+    
+    async function signin() {
+        const email = document.getElementById('signinEmail').value;
+        const password = document.getElementById('signinPassword').value;
+        const messageDiv = document.getElementById('authMessage');
+        
+        try {
+            const response = await fetch(`${API_URL}/auth/signin`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                currentSession = data.session;
+                localStorage.setItem('session_token', data.session);
+                localStorage.setItem('user_email', data.user.email);
+                updateUIForLoggedInUser(data.user.email);
+                // Show Plaid section after login
+                document.getElementById('plaidSection').style.display = 'block';
+                bootstrap.Modal.getInstance(document.getElementById('authModal')).hide();
+                messageDiv.innerHTML = '';
+                showToast('Login successful! Welcome back!', 'success');
+                // Load linked accounts after login
+                loadLinkedAccounts();
+            } else {
+                messageDiv.innerHTML = `<span class="text-danger">${data.detail || 'Invalid credentials'}</span>`;
+            }
+        } catch (error) {
+            messageDiv.innerHTML = '<span class="text-danger">Network error. Make sure server is running.</span>';
+        }
+    }
+    
+    function updateUIForLoggedInUser(email) {
+        document.getElementById('guestView').style.display = 'none';
+        const userView = document.getElementById('userView');
+        userView.style.display = 'flex';
+        document.getElementById('userEmail').textContent = email;
+    }
+    
+    async function checkLoginStatus() {
+        const token = localStorage.getItem('session_token');
+        if (!token) return;
+
+        // Validate token with backend
+        try {
+            const response = await fetch(`${API_URL}/auth/me`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                if (data.success) {
+                    currentSession = token;
+                    const email = localStorage.getItem('user_email');
+                    updateUIForLoggedInUser(email);
+                    document.getElementById('plaidSection').style.display = 'block';
+                    loadLinkedAccounts();
+                    return;
+                }
+            }
+            // Token invalid
+            localStorage.removeItem('session_token');
+            localStorage.removeItem('user_email');
+            currentSession = null;
+        } catch (error) {
+            console.error('Token verification failed:', error);
+        }
+    }
+    
+    async function logout() {
+        if (currentSession) {
+            try {
+                await fetch(`${API_URL}/auth/signout`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${currentSession}` }
+                });
+            } catch (error) {}
+        }
+        
+        localStorage.removeItem('session_token');
+        localStorage.removeItem('user_email');
+        currentSession = null;
+        document.getElementById('guestView').style.display = 'flex';
+        document.getElementById('userView').style.display = 'none';
+        document.getElementById('plaidSection').style.display = 'none';
+        showToast('Logged out successfully', 'info');
+        // Clear linked accounts display
+        document.getElementById('linkedAccounts').innerHTML = `
+            <div class="text-center text-muted py-3">
+                <i class="fas fa-university fa-2x mb-2"></i>
+                <p>No bank accounts linked yet.<br>Click "Connect Bank" to get started!</p>
+            </div>
+        `;
+    }
+    
+    function toggleUserMenu() {
+        const menu = document.getElementById('userMenu');
+        menu.classList.toggle('show');
+    }
+    
+    document.addEventListener('click', function(event) {
+        const menu = document.getElementById('userMenu');
+        const avatar = document.querySelector('.user-avatar');
+        if (menu && avatar && !avatar.contains(event.target) && !menu.contains(event.target)) {
+            menu.classList.remove('show');
+        }
+    });
+    
+    async function viewHistory() {
+        if (!currentSession) {
+            openAuthModal('signin');
+            return;
+        }
+        
+        const resultsDiv = document.getElementById('resultsContainer');
+        resultsDiv.innerHTML = `<div class="glass-card text-center"><div class="spinner-custom"></div><p>Loading your prediction history...</p></div>`;
+        
+        try {
+            const response = await fetch(`${API_URL}/user/history`, {
+                headers: { 'Authorization': `Bearer ${currentSession}` }
+            });
+            const data = await response.json();
+            
+            if (data.success && data.history.length > 0) {
+                let historyHtml = '<div class="glass-card"><h5><i class="fas fa-history"></i> Your Prediction History</h5><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Credit Score</th><th>Age</th><th>Churn Prob</th><th>Prediction</th></tr></thead><tbody>';
+                data.history.forEach(p => {
+                    historyHtml += `<tr>
+                        <td>${new Date(p.predicted_at).toLocaleDateString()}</td>
+                        <td>${p.credit_score}</td>
+                        <td>${p.age}</td>
+                        <td>${(p.churn_probability * 100).toFixed(1)}%</td>
+                        <td><span class="badge ${p.prediction === 'Will Churn' ? 'bg-danger' : 'bg-success'}">${p.prediction}</span></td>
+                    </tr>`;
+                });
+                historyHtml += '</tbody></table></div></div>';
+                document.getElementById('resultsContainer').innerHTML = historyHtml;
+                document.getElementById('resultsContainer').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                showToast('No prediction history yet. Make some predictions!', 'info');
+                resultsDiv.innerHTML = '<div class="glass-card"><div class="alert alert-info">No predictions yet. Use the Churn Predictor to see your history!</div></div>';
+            }
+        } catch (error) {
+            console.error('Error loading history:', error);
+            resultsDiv.innerHTML = '<div class="glass-card"><div class="alert alert-danger">Error loading history</div></div>';
+        }
+    }
+    
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toastContainer');
+        const bgColor = type === 'success' ? '#10b981' : (type === 'error' ? '#ef4444' : '#667eea');
+        const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle');
+        
+        const toast = document.createElement('div');
+        toast.className = 'glass-card';
+        toast.style.cssText = `padding: 15px; margin-bottom: 10px; background: white; border-left: 4px solid ${bgColor}; animation: slideUp 0.3s ease;`;
+        toast.innerHTML = `<i class="fas ${icon}" style="color: ${bgColor}; margin-right: 10px;"></i> ${message}`;
+        
+        toastContainer.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    // ============================================
+    // FIXED PLAID INTEGRATION FUNCTIONS
+    // ============================================
+    
+    async function connectBank() {
+        const token = localStorage.getItem('session_token');
+        if (!token) {
+            openAuthModal('signin');
+            showToast('Please login first to connect your bank!', 'warning');
+            return;
+        }
+        
+        showToast('Creating secure connection...', 'info');
+        
+        try {
+            const response = await fetch(`${API_URL}/plaid/create-link-token`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            // Handle 401 Unauthorized
+            if (response.status === 401) {
+                localStorage.removeItem('session_token');
+                localStorage.removeItem('user_email');
+                currentSession = null;
+                showToast('Session expired. Please login again.', 'warning');
+                openAuthModal('signin');
+                return;
+            }
+            
+            const data = await response.json();
+            if (!data.success) {
+                showToast('Error: ' + (data.error || 'Failed to create link'), 'error');
+                return;
+            }
+            
+            // Initialize Plaid Link
+            plaidHandler = Plaid.create({
+                token: data.link_token,
+                onSuccess: async (public_token, metadata) => {
+                    showToast('Bank connected! Exchanging token...', 'info');
+                    
+                    const exchangeResponse = await fetch(`${API_URL}/plaid/exchange-token`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                            public_token: public_token,
+                            institution_name: metadata.institution.name
+                        })
+                    });
+                    
+                    const exchangeData = await exchangeResponse.json();
+                    
+                    if (exchangeData.success) {
+                        showToast(`✅ Connected to ${metadata.institution.name}!`, 'success');
+                        loadLinkedAccounts();
+                        loadRequirements();
+                    } else {
+                        showToast('Failed to complete connection', 'error');
+                    }
+                },
+                onExit: (err, metadata) => {
+                    if (err) {
+                        showToast('Connection cancelled or failed', 'warning');
+                    }
+                }
+            });
+            
+            plaidHandler.open();
+            
+        } catch (error) {
+            console.error('Error connecting bank:', error);
+            showToast('Error connecting bank. Please try again.', 'error');
+        }
+    }
+    
+    async function loadLinkedAccounts() {
+        const token = localStorage.getItem('session_token');
+        if (!token) return;
+        
+        try {
+            const response = await fetch(`${API_URL}/plaid/accounts`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            // Handle 401 Unauthorized
+            if (response.status === 401) {
+                localStorage.removeItem('session_token');
+                localStorage.removeItem('user_email');
+                currentSession = null;
+                document.getElementById('guestView').style.display = 'flex';
+                document.getElementById('userView').style.display = 'none';
+                document.getElementById('plaidSection').style.display = 'none';
+                showToast('Session expired. Please login again.', 'warning');
+                return;
+            }
+            
+            const data = await response.json();
+            const accountsDiv = document.getElementById('linkedAccounts');
+            
+            if (data.success && data.accounts && data.accounts.length > 0) {
+                let accountsHtml = `
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle"></i> ${data.accounts.length} bank account(s) connected
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                `;
+                
+                data.accounts.forEach(acc => {
+                    const balance = acc.balances?.current || 0;
+                    const balanceColor = balance >= 0 ? 'text-success' : 'text-danger';
+                    const accountTypeIcon = acc.type === 'depository' ? 'fa-piggy-bank' : 'fa-credit-card';
+                    
+                    accountsHtml += `
+                        <div class="col-md-6 mb-3">
+                            <div class="card bank-card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <i class="fas ${accountTypeIcon} text-primary me-2"></i>
+                                            <strong>${acc.name}</strong>
+                                            <br>
+                                            <small class="text-muted">****${acc.mask || '0000'}</small>
+                                        </div>
+                                        <span class="badge bg-info">${acc.subtype || acc.type}</span>
+                                    </div>
+                                    <div class="mt-2">
+                                        <span class="h4 ${balanceColor}">$${balance.toLocaleString()}</span>
+                                        <br>
+                                        <small class="text-muted">Available: $${(acc.balances?.available || 0).toLocaleString()}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                accountsHtml += `
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <button class="btn btn-sm btn-outline-primary" onclick="syncTransactions()">
+                                <i class="fas fa-sync-alt"></i> Sync Latest Transactions
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                accountsDiv.innerHTML = accountsHtml;
+            } else {
+                accountsDiv.innerHTML = `
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-university fa-2x mb-2"></i>
+                        <p>No bank accounts linked yet.<br>Click "Connect Bank" to get started!</p>
+                        <small class="text-muted">🔒 Sandbox mode - Use test credentials: user_good / pass_good</small>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Error loading accounts:', error);
+            document.getElementById('linkedAccounts').innerHTML = `
+                <div class="alert alert-warning text-center">
+                    <i class="fas fa-exclamation-triangle"></i> Could not load linked accounts. Make sure server is running.
+                </div>
+            `;
+        }
+    }
+    
+    async function syncTransactions() {
+        const token = localStorage.getItem('session_token');
+        if (!token) {
+            openAuthModal('signin');
+            showToast('Please login first!', 'warning');
+            return;
+        }
+        
+        showToast('Syncing transactions... This may take a moment.', 'info');
+        
+        try {
+            const response = await fetch(`${API_URL}/plaid/sync-transactions`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.status === 401) {
+                localStorage.removeItem('session_token');
+                localStorage.removeItem('user_email');
+                currentSession = null;
+                showToast('Session expired. Please login again.', 'warning');
+                openAuthModal('signin');
+                return;
+            }
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showToast(`✅ Synced ${data.total_transactions_synced} new transactions!`, 'success');
+                loadRequirements();
+            } else {
+                showToast('Sync failed. Please try again.', 'error');
+            }
+        } catch (error) {
+            console.error('Error syncing:', error);
+            showToast('Error syncing transactions', 'error');
+        }
+    }
+    
+    // ============================================
+    // HELPER FUNCTIONS (unchanged from original)
+    // ============================================
+    
+    // Update current time
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('currentTime').innerHTML = now.toLocaleTimeString();
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+    
+    // Toggle notification panel
+    function toggleNotificationPanel() {
+        const panel = document.getElementById('notificationPanel');
+        notificationPanelVisible = !notificationPanelVisible;
+        panel.style.display = notificationPanelVisible ? 'block' : 'none';
+        if (notificationPanelVisible) {
+            loadNotifications();
+        }
+    }
+    
+    // Load Notifications
+    async function loadNotifications() {
+        try {
+            const atRiskResponse = await fetch(`${API_URL}/tracker/at-risk`);
+            const atRiskData = await atRiskResponse.json();
+            
+            const reminderResponse = await fetch(`${API_URL}/notifications/push-reminder`);
+            const reminderData = await reminderResponse.json();
+            
+            let notificationsHtml = '';
+            let notificationCount = 0;
+            
+            if (reminderData.reminder) {
+                const isUrgent = reminderData.reminder.includes('🚨');
+                notificationCount++;
+                notificationsHtml += `
+                    <div class="notification-item p-3 mb-2 border rounded ${isUrgent ? 'notification-urgent' : 'notification-warning'}">
+                        <div class="d-flex justify-content-between">
+                            <strong><i class="fas ${isUrgent ? 'fa-exclamation-triangle text-danger' : 'fa-bell text-warning'}"></i> ${isUrgent ? 'URGENT' : 'Reminder'}</strong>
+                            <small class="text-muted">Just now</small>
+                        </div>
+                        <p class="mb-0 mt-1">${reminderData.reminder}</p>
+                    </div>
+                `;
+            }
+            
+            if (atRiskData.requirements && atRiskData.requirements.length > 0) {
+                atRiskData.requirements.forEach(req => {
+                    notificationCount++;
+                    notificationsHtml += `
+                        <div class="notification-item p-3 mb-2 border rounded notification-urgent">
+                            <div class="d-flex justify-content-between">
+                                <strong><i class="fas fa-hourglass-half text-danger"></i> ${req.bank_name} - $${req.bonus_amount} Bonus</strong>
+                                <small class="text-muted">${req.days_left} days left</small>
+                            </div>
+                            <p class="mb-1 mt-1">${req.description}</p>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-danger" style="width: ${req.progress_percentage}%"></div>
+                            </div>
+                            <small class="text-muted">${req.progress_percentage}% complete</small>
+                        </div>
+                    `;
+                });
+            }
+            
+            document.getElementById('notificationCount').innerText = notificationCount;
+            
+            if (notificationsHtml === '') {
+                notificationsHtml = `
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                        <p>No new notifications. All requirements on track!</p>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('notificationList').innerHTML = notificationsHtml;
+            
+        } catch (error) {
+            console.error('Error loading notifications:', error);
+            document.getElementById('notificationList').innerHTML = `<div class="alert alert-warning">Could not load notifications.</div>`;
+        }
+    }
+    
+    // Load Requirements
+    async function loadRequirements() {
+        try {
+            const response = await fetch(`${API_URL}/tracker/all`);
+            const data = await response.json();
+            
+            const requirementsDiv = document.getElementById('requirementsList');
+            
+            if (!data.requirements || data.requirements.length === 0) {
+                requirementsDiv.innerHTML = `<div class="alert alert-info text-center">No active requirements. Discover bank bonuses to start tracking!</div>`;
+                return;
+            }
+            
+            const groupedByBank = {};
+            data.requirements.forEach(req => {
+                if (!groupedByBank[req.bank_name]) {
+                    groupedByBank[req.bank_name] = [];
+                }
+                groupedByBank[req.bank_name].push(req);
+            });
+            
+            let html = '<div class="row">';
+            for (const [bankName, requirements] of Object.entries(groupedByBank)) {
+                const totalProgress = requirements.reduce((sum, req) => sum + req.progress_percentage, 0) / requirements.length;
+                const atRiskCount = requirements.filter(r => r.is_at_risk).length;
+                const earnedBonus = requirements[0]?.bonus_amount || 0;
+                
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card requirement-card h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h5 class="card-title mb-0">🏦 ${bankName}</h5>
+                                    <div>
+                                        <span class="badge ${atRiskCount > 0 ? 'bg-danger' : 'bg-success'} me-1">${atRiskCount > 0 ? `${atRiskCount} at risk` : 'On track'}</span>
+                                        <span class="badge bg-info">$${earnedBonus} bonus</span>
+                                    </div>
+                                </div>
+                                <div class="progress mb-3" style="height: 8px;">
+                                    <div class="progress-bar ${totalProgress < 50 ? 'bg-warning' : 'bg-success'} progress-bar-custom" style="width: ${totalProgress}%"></div>
+                                </div>
+                `;
+                
+                requirements.forEach(req => {
+                    const statusColor = req.status === 'completed' ? 'success' : (req.status === 'at_risk' ? 'danger' : (req.status === 'in_progress' ? 'info' : 'secondary'));
+                    const daysLeft = req.days_left;
+                    const urgencyIcon = daysLeft <= 3 ? '🔴' : (daysLeft <= 7 ? '🟡' : '🟢');
+                    
+                    html += `
+                        <div class="requirement-item mb-2 p-2 border rounded">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div><small class="text-muted">${req.requirement_type.replace(/_/g, ' ').toUpperCase()}</small><div class="fw-bold small">${req.description}</div></div>
+                                <span class="badge bg-${statusColor}">${req.status}</span>
+                            </div>
+                            <div class="mt-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span>Progress: ${req.progress_percentage}%</span>
+                                    <span>${urgencyIcon} ${daysLeft > 0 ? daysLeft + ' days left' : 'Deadline passed!'}</span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-${statusColor} progress-bar-custom" style="width: ${req.progress_percentage}%"></div>
+                                </div>
+                            </div>
+                            <div class="mt-2 small text-muted"><i class="fas fa-chart-line"></i> ${req.current_value}/${req.target_value} completed</div>
+                        </div>
+                    `;
+                });
+                
+                html += `</div></div></div>`;
+            }
+            html += '</div>';
+            
+            html += `
+                <div class="row mt-3">
+                    <div class="col-md-3"><div class="card text-center bg-primary text-white"><div class="card-body"><h3>${data.summary.active_requirements}</h3><small>Active Requirements</small></div></div></div>
+                    <div class="col-md-3"><div class="card text-center bg-danger text-white"><div class="card-body"><h3>${data.summary.at_risk_requirements}</h3><small>At Risk</small></div></div></div>
+                    <div class="col-md-3"><div class="card text-center bg-success text-white"><div class="card-body"><h3>$${data.summary.total_bonus_earned}</h3><small>Bonuses Earned</small></div></div></div>
+                    <div class="col-md-3"><div class="card text-center bg-warning text-dark"><div class="card-body"><h3>${data.summary.upcoming_deadlines_7days}</h3><small>Deadlines this week</small></div></div></div>
+                </div>
+            `;
+            
+            requirementsDiv.innerHTML = html;
+        } catch (error) {
+            console.error('Error loading requirements:', error);
+            document.getElementById('requirementsList').innerHTML = `<div class="alert alert-warning">Could not load requirements.</div>`;
+        }
+    }
+    
+    function refreshNotifications() {
+        loadNotifications();
+    }
+    
+    // Quick Stats Chart
+    function initQuickStatsChart() {
+        const ctx = document.getElementById('quickStatsChart').getContext('2d');
+        quickStatsChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels: ['Active', 'Inactive'], datasets: [{ data: [65, 35], backgroundColor: ['#667eea', '#e5e7eb'], borderWidth: 0 }] },
+            options: { cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+    
+    // Predict Churn Function
+    async function predictChurn() {
+        const customerData = {
+            CreditScore: parseInt(document.getElementById('creditScore').value),
+            Age: parseInt(document.getElementById('age').value),
+            Balance: parseFloat(document.getElementById('balance').value),
+            Tenure: parseInt(document.getElementById('tenure').value),
+            NumOfProducts: parseInt(document.getElementById('numProducts').value),
+            HasCrCard: parseInt(document.getElementById('hasCreditCard').value),
+            IsActiveMember: parseInt(document.getElementById('activeMember').value),
+            EstimatedSalary: parseFloat(document.getElementById('estimatedSalary').value),
+            Gender: document.getElementById('gender').value,
+            Country: document.getElementById('country').value
+        };
+        
+        const resultsDiv = document.getElementById('resultsContainer');
+        resultsDiv.innerHTML = `<div class="glass-card text-center"><div class="spinner-custom"></div><p>Analyzing customer data with AI...</p></div>`;
+        
+        let prediction, explanation;
+        
+        try {
+            if (currentSession) {
+                const predictResponse = await fetch(`${API_URL}/predict-protected`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${currentSession}` },
+                    body: JSON.stringify(customerData)
+                });
+                prediction = await predictResponse.json();
+            } else {
+                const predictResponse = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(customerData)
+                });
+                prediction = await predictResponse.json();
+            }
+            
+            const explainResponse = await fetch(`${API_URL}/explain`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(customerData)
+            });
+            explanation = await explainResponse.json();
+            
+            displayResults(prediction, explanation);
+            
+            if (currentSession) {
+                showToast('Prediction saved to your history!', 'success');
+            }
+            
+        } catch (error) {
+            console.error('Error:', error);
+            resultsDiv.innerHTML = `<div class="glass-card"><div class="alert alert-danger">Error connecting to API. Make sure server is running on port 8000</div></div>`;
+        }
+    }
+    
+    // Display Results
+    function displayResults(prediction, explanation) {
+        const prob = prediction.churn_probability * 100;
+        const riskClass = prob > 70 ? 'danger' : (prob > 30 ? 'warning' : 'success');
+        const riskText = prob > 70 ? 'High Risk' : (prob > 30 ? 'Medium Risk' : 'Low Risk');
+        
+        let factorsHtml = '';
+        if (explanation.top_factors) {
+            explanation.top_factors.forEach(factor => {
+                const barWidth = Math.abs(factor.shap_value) * 100;
+                const directionClass = factor.shap_value > 0 ? 'text-danger' : 'text-success';
+                const directionIcon = factor.shap_value > 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+                factorsHtml += `
+                    <div class="recommendation-item">
+                        <div class="d-flex justify-content-between">
+                            <span><i class="fas ${directionIcon} ${directionClass}"></i> ${factor.feature}</span>
+                            <span class="${directionClass}">${factor.shap_value > 0 ? '+' : ''}${factor.shap_value}</span>
+                        </div>
+                        <div class="feature-bar" style="width: ${Math.min(barWidth, 100)}%;"></div>
+                        <small>${factor.impact_direction}</small>
+                    </div>
+                `;
+            });
+        }
+        
+        const resultsHtml = `
+            <div class="glass-card" id="resultsSection">
+                <div class="row">
+                    <div class="col-md-5 text-center">
+                        <div class="probability-circle"><canvas id="probabilityGauge" width="150" height="150"></canvas></div>
+                        <h3 class="mt-3">${prob.toFixed(1)}%</h3>
+                        <span class="badge-risk bg-${riskClass}">${riskText}</span>
+                        <p class="mt-2"><strong>${prediction.prediction || (prob > 50 ? 'Will Churn' : 'Will Not Churn')}</strong></p>
+                    </div>
+                    <div class="col-md-7">
+                        <h5><i class="fas fa-lightbulb"></i> Key Insights</h5>
+                        <p>${explanation.summary || 'Customer analysis complete'}</p>
+                        <h5 class="mt-3"><i class="fas fa-chart-bar"></i> Top Contributing Factors</h5>
+                        ${factorsHtml}
+                        <div class="mt-3"><div class="alert alert-info"><i class="fas fa-gift"></i> <strong>Recommendation:</strong> ${explanation.recommendation || 'Continue regular engagement'}</div></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('resultsContainer').innerHTML = resultsHtml;
+        drawGauge('probabilityGauge', prob / 100);
+        document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    function drawGauge(canvasId, value) {
+        const ctx = document.getElementById(canvasId).getContext('2d');
+        new Chart(ctx, { type: 'doughnut', data: { datasets: [{ data: [value, 1 - value], backgroundColor: ['#667eea', '#e5e7eb'], borderWidth: 0 }] }, options: { cutout: '70%', plugins: { legend: { display: false }, tooltip: { enabled: false } } } });
+    }
+    
+    // Discover Bonuses
+    async function discoverBonuses() {
+        const userProfile = {
+            credit_score: parseInt(document.getElementById('creditScore').value) || 700,
+            annual_income: 75000,
+            state: document.getElementById('state').value || 'CA',
+            existing_banks: [],
+            recent_inquiries: 1,
+            business_owner: false,
+            monthly_dd_amount: parseFloat(document.getElementById('monthlyDD').value) || 3000,
+            risk_tolerance: 'Medium'
+        };
+        
+        const resultsDiv = document.getElementById('bonusResults');
+        resultsDiv.innerHTML = '<div class="text-center"><div class="spinner-custom"></div><p>Finding best bonuses for you...</p></div>';
+        
+        try {
+            const response = await fetch(`${API_URL}/bonuses/match-user`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(userProfile)
+            });
+            const data = await response.json();
+            displayBonusResults(data.top_recommendations);
+        } catch (error) {
+            resultsDiv.innerHTML = '<div class="alert alert-danger">Error loading bonuses</div>';
+        }
+    }
+    
+    function displayBonusResults(bonuses) {
+        if (!bonuses || bonuses.length === 0) {
+            document.getElementById('bonusResults').innerHTML = '<div class="alert alert-info">No bonuses match your criteria. Try different filters.</div>';
+            return;
+        }
+        
+        let html = '';
+        bonuses.forEach(b => {
+            const bonus = b.bonus;
+            const riskColor = bonus.risk_level === 'Low' ? 'success' : (bonus.risk_level === 'Medium' ? 'warning' : 'danger');
+            html += `<div class="card mb-3 border-0 shadow-sm"><div class="card-body"><div class="d-flex justify-content-between align-items-start"><div><h6 class="card-title">${bonus.bank_name}</h6><p class="text-success h4">$${bonus.bonus_amount}</p></div><span class="badge bg-${riskColor}">${bonus.risk_level} Risk</span></div><p class="small text-muted">${bonus.requirements.substring(0, 100)}...</p><div class="d-flex justify-content-between small"><span><i class="fas fa-clock"></i> ${bonus.time_to_payout_days} days</span><span><i class="fas fa-chart-line"></i> ${bonus.roi_percent}% ROI</span><span><i class="fas fa-tachometer-alt"></i> ${bonus.effort_level} effort</span></div><div class="mt-2"><span class="badge bg-info">Match Score: ${b.match_score}%</span></div></div></div>`;
+        });
+        document.getElementById('bonusResults').innerHTML = html;
+    }
+    
+    // Load Financial Health
+    async function loadFinancialHealth() {
+        const customerData = { CreditScore: 720, Age: 35, Balance: 25000, Tenure: 3, NumOfProducts: 2, HasCrCard: 1, IsActiveMember: 1, EstimatedSalary: 75000, Gender: "Male", Country: "USA" };
+        
+        try {
+            const scoreRes = await fetch(`${API_URL}/financial-score`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(customerData) });
+            const scoreData = await scoreRes.json();
+            const earnRes = await fetch(`${API_URL}/earning-potential`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(customerData) });
+            const earnData = await earnRes.json();
+            const planRes = await fetch(`${API_URL}/optimization-plan`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(customerData) });
+            const planData = await planRes.json();
+            updateFinancialHealth(scoreData, earnData, planData);
+        } catch (error) { console.error('Error loading financial health:', error); }
+    }
+    
+    function updateFinancialHealth(scoreData, earnData, planData) {
+        const score = scoreData.optimization_score;
+        const ctx = document.getElementById('healthGauge').getContext('2d');
+        if (healthChart) healthChart.destroy();
+        healthChart = new Chart(ctx, { type: 'doughnut', data: { datasets: [{ data: [score, 100 - score], backgroundColor: ['#10b981', '#e5e7eb'], borderWidth: 0 }] }, options: { cutout: '70%', plugins: { legend: { display: false } } } });
+        document.getElementById('healthScore').innerHTML = `${score}/100`;
+        document.getElementById('healthRating').innerHTML = scoreData.rating;
+        let recsHtml = '<ul>'; scoreData.recommendations.slice(0, 3).forEach(rec => { recsHtml += `<li>${rec}</li>`; }); recsHtml += '</ul>';
+        document.getElementById('optimizationPlan').innerHTML = recsHtml;
+        document.getElementById('earningPotential').innerHTML = `<h2 class="text-success">$${earnData.annual_earning_potential}</h2><p>Annual Potential</p><small>${earnData.estimated_effort_hours} hours effort/year</small>`;
+        let stepsHtml = '<ul>'; planData.next_steps.forEach(step => { stepsHtml += `<li>${step}</li>`; }); stepsHtml += '</ul>';
+        document.getElementById('nextSteps').innerHTML = stepsHtml;
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        initQuickStatsChart();
+        loadFinancialHealth();
+        loadRequirements();
+        checkLoginStatus();
+        setInterval(loadRequirements, 30000);
+        setInterval(() => { if (notificationPanelVisible) loadNotifications(); }, 60000);
+    });
+</script>
 </body>
 </html>

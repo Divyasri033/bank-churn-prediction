@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Intelligence Platform | Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1f2937;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .glass-card {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            padding: 25px;
+            margin-bottom: 25px;
+            transition: transform 0.3s ease;
+        }
+        .glass-card:hover { transform: translateY(-5px); }
+        .kpi-card {
+            text-align: center;
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+        }
+        .kpi-card h3 { font-size: 2.5rem; font-weight: bold; margin: 10px 0; }
+        .kpi-primary { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .kpi-danger { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .kpi-warning { background: linear-gradient(135deg, #fa709a, #fee140); }
+        .kpi-success { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+        .kpi-info { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .btn-gradient {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        .btn-gradient:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+        }
+        .btn-outline:hover { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border-color: transparent; }
+        .user-avatar {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex; align-items: center; justify-content: center;
+            color: white; cursor: pointer;
+        }
+        .dropdown-menu-custom {
+            position: absolute; right: 0; top: 50px;
+            background: white; border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 10px 0; min-width: 200px; z-index: 1000;
+            display: none;
+        }
+        .dropdown-menu-custom.show { display: block; }
+        .dropdown-item-custom {
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .dropdown-item-custom:hover { background: #f3f4f6; }
+        .auth-modal .modal-content { border-radius: 20px; border: none; }
+        .auth-modal .modal-header { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 20px 20px 0 0; }
+        .auth-tab-btn {
+            cursor: pointer; padding: 10px 20px; border: none; background: none;
+            font-weight: 600; color: #6b7280;
+        }
+        .auth-tab-btn.active { color: #667eea; border-bottom: 3px solid #667eea; }
+        .toast-notification {
+            position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+            min-width: 300px;
+        }
+        .bank-card { border-left: 4px solid #28a745; transition: 0.2s; }
+        .bank-card:hover { transform: translateX(5px); }
+        @media (max-width: 768px) { body { padding: 10px; } .kpi-card h3 { font-size: 1.5rem; } }
+        /* Added for better avatar area */
+        .user-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="glass-card">
+        <div class="row align-items-center">
+            <div class="col-md-4">
+                <h1><i class="fas fa-chart-line"></i> Financial Intelligence Platform</h1>
+                <p class="text-muted">AI Churn Predictor + Bonus Discovery + Plaid Integration</p>
+            </div>
+            <div class="col-md-8 text-end">
+                <div class="d-flex justify-content-end align-items-center gap-3">
+                    <!-- User Section -->
+                    <div id="userSection" style="position: relative;">
+                        <div id="guestView" style="display: flex; gap: 10px;">
+                            <button class="btn-outline" onclick="openAuthModal('signin')"><i class="fas fa-sign-in-alt"></i> Login</button>
+                            <button class="btn-gradient" onclick="openAuthModal('signup')"><i class="fas fa-user-plus"></i> Sign Up</button>
+                        </div>
+                        <div id="userView" style="display: none; align-items: center; gap: 12px;">
+                            <div class="user-avatar" onclick="toggleUserMenu()"><i class="fas fa-user"></i></div>
+                            <button class="btn-outline btn-sm" onclick="logout()">Logout</button>
+                            <div id="userMenu" class="dropdown-menu-custom">
+                                <div class="px-3 py-2 border-bottom"><strong id="userEmail">user@example.com</strong></div>
+                                <div class="dropdown-item-custom" onclick="viewHistory()"><i class="fas fa-history"></i> Prediction History</div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge bg-success" id="apiStatus">🟢 Live</span>
+                    <button class="btn-gradient" onclick="refreshAllData()"><i class="fas fa-sync-alt"></i> Refresh Data</button>
+                </div>
+                <div class="mt-2"><small class="text-muted" id="lastUpdate">Last update: Just now</small></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plaid Section (hidden until login) -->
+    <div class="glass-card" id="plaidSection" style="display: none;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="fas fa-university"></i> 🏦 Linked Bank Accounts</h4>
+            <div>
+                <button class="btn-gradient btn-sm me-2" onclick="connectBank()"><i class="fas fa-plus-circle"></i> Connect Bank</button>
+                <button class="btn-outline btn-sm" onclick="syncTransactions()"><i class="fas fa-sync-alt"></i> Sync Transactions</button>
+            </div>
+        </div>
+        <div id="linkedAccounts">
+            <div class="text-center text-muted py-3">
+                <i class="fas fa-university fa-2x mb-2"></i>
+                <p>No bank accounts linked yet.<br>Click "Connect Bank" to get started!</p>
+                <small>🔒 Sandbox: user_good / pass_good</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Financial Profile Input -->
+    <div class="glass-card">
+        <h4><i class="fas fa-user-circle"></i> Your Financial Profile</h4>
+        <div class="row mt-3">
+            <div class="col-md-3"><label>Credit Score</label><input type="number" id="creditScore" class="form-control" value="720"></div>
+            <div class="col-md-3"><label>Age</label><input type="number" id="age" class="form-control" value="35"></div>
+            <div class="col-md-3"><label>Balance ($)</label><input type="number" id="balance" class="form-control" value="25000"></div>
+            <div class="col-md-3"><label>Monthly Direct Deposit</label><input type="number" id="monthlyDD" class="form-control" value="3000"></div>
+            <div class="col-md-3 mt-2"><label>State</label><select id="state" class="form-control"><option>CA</option><option>NY</option><option>TX</option><option>FL</option><option>IL</option></select></div>
+            <div class="col-md-3 mt-2"><label>Risk Tolerance</label><select id="riskTolerance" class="form-control"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
+            <div class="col-md-3 mt-2"><label>Products Owned</label><select id="numProducts" class="form-control"><option>1</option><option selected>2</option><option>3</option><option>4+</option></select></div>
+            <div class="col-md-3 mt-2"><label>Active Member</label><select id="activeMember" class="form-control"><option>0</option><option selected>1</option></select></div>
+            <div class="col-md-12 mt-3"><button class="btn-gradient w-100" onclick="analyzeProfile()"><i class="fas fa-chart-bar"></i> Analyze My Financial Health</button></div>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3"><div class="kpi-card kpi-primary"><i class="fas fa-users fa-2x"></i><h3 id="totalCustomers">-</h3><p>Total Customers</p></div></div>
+        <div class="col-md-3"><div class="kpi-card kpi-danger"><i class="fas fa-exclamation-triangle fa-2x"></i><h3 id="predictedChurn">-</h3><p>Predicted Churn</p></div></div>
+        <div class="col-md-3"><div class="kpi-card kpi-warning"><i class="fas fa-percent fa-2x"></i><h3 id="churnRate">-</h3><p>Churn Rate</p></div></div>
+        <div class="col-md-3"><div class="kpi-card kpi-success"><i class="fas fa-chart-line fa-2x"></i><h3 id="avgProbability">-</h3><p>Avg Churn Probability</p></div></div>
+    </div>
+    <div class="row g-4 mb-4">
+        <div class="col-md-4"><div class="kpi-card kpi-info"><i class="fas fa-dollar-sign fa-2x"></i><h3 id="financialScore">-</h3><p>Financial Health Score</p></div></div>
+        <div class="col-md-4"><div class="kpi-card" style="background: linear-gradient(135deg, #f093fb, #f5576c);"><i class="fas fa-gift fa-2x"></i><h3 id="earningPotential">-</h3><p>Annual Earning Potential</p></div></div>
+        <div class="col-md-4"><div class="kpi-card" style="background: linear-gradient(135deg, #4facfe, #00f2fe);"><i class="fas fa-trophy fa-2x"></i><h3 id="optimizationScore">-</h3><p>Optimization Score</p></div></div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6"><div class="glass-card"><h4><i class="fas fa-chart-pie"></i> Churn Distribution</h4><canvas id="churnChart" height="250"></canvas></div></div>
+        <div class="col-md-6"><div class="glass-card"><h4><i class="fas fa-chart-bar"></i> Risk Distribution</h4><canvas id="riskChart" height="250"></canvas></div></div>
+    </div>
+
+    <!-- Bonus Recommendations -->
+    <div class="glass-card"><h4><i class="fas fa-gift"></i> 🎯 Personalized Bank Bonus Recommendations</h4><div id="bonusRecommendations" class="row mt-3"><div class="text-center"><div class="spinner"></div><p>Loading offers...</p></div></div></div>
+
+    <!-- High Risk Table & Optimization Plan (simplified for brevity) -->
+    <div class="glass-card"><h4><i class="fas fa-exclamation-circle"></i> ⚠️ High-Risk Customers</h4><div class="table-responsive"><table class="table table-custom"><thead><tr><th>ID</th><th>Credit Score</th><th>Age</th><th>Balance</th><th>Risk Level</th><th>Probability</th><th>Action</th></tr></thead><tbody id="highRiskTable"><tr><td colspan="7" class="text-center"><div class="spinner"></div></td></tr></tbody></table></div></div>
+    <div class="glass-card"><h4><i class="fas fa-list-check"></i> 📋 Your Personalized Optimization Plan</h4><div id="optimizationPlan"><div class="spinner"></div></div></div>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal" class="modal fade auth-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="authModalTitle">Welcome</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body p-4">
+                <div class="d-flex justify-content-center mb-4">
+                    <button class="auth-tab-btn" id="signinTabBtn" onclick="switchAuthTab('signin')">Sign In</button>
+                    <button class="auth-tab-btn" id="signupTabBtn" onclick="switchAuthTab('signup')">Create Account</button>
+                </div>
+                <div id="signinForm">
+                    <div class="mb-3"><label>Email</label><input type="email" id="signinEmail" class="form-control" placeholder="you@example.com"></div>
+                    <div class="mb-3"><label>Password</label><input type="password" id="signinPassword" class="form-control" placeholder="••••••••"></div>
+                    <button class="btn-gradient w-100" onclick="signin()"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+                </div>
+                <div id="signupForm" style="display: none;">
+                    <div class="mb-3"><label>Full Name</label><input type="text" id="signupName" class="form-control" placeholder="John Doe"></div>
+                    <div class="mb-3"><label>Email</label><input type="email" id="signupEmail" class="form-control" placeholder="you@example.com"></div>
+                    <div class="mb-3"><label>Password</label><input type="password" id="signupPassword" class="form-control" placeholder="••••••••"></div>
+                    <div class="mb-3"><label>Confirm Password</label><input type="password" id="signupConfirmPassword" class="form-control" placeholder="••••••••"></div>
+                    <button class="btn-gradient w-100" onclick="signup()"><i class="fas fa-user-plus"></i> Create Account</button>
+                </div>
+                <div id="authMessage" class="mt-3 text-center small"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toastContainer" class="toast-notification"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const API_URL = 'http://127.0.0.1:8000';
+    let churnChart, riskChart, refreshInterval, currentSession = null;
+
+    // ---------- Toast ----------
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const bgColor = type === 'success' ? '#28a745' : (type === 'error' ? '#dc3545' : '#17a2b8');
+        const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle');
+        const toast = document.createElement('div');
+        toast.className = 'glass-card';
+        toast.style.cssText = `padding: 15px; margin-bottom: 10px; background: white; border-left: 4px solid ${bgColor};`;
+        toast.innerHTML = `<i class="fas ${icon}" style="color: ${bgColor}; margin-right: 10px;"></i> ${message}`;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    // ---------- Auth ----------
+    function openAuthModal(tab = 'signin') {
+        switchAuthTab(tab);
+        new bootstrap.Modal(document.getElementById('authModal')).show();
+    }
+    function switchAuthTab(tab) {
+        const signinForm = document.getElementById('signinForm');
+        const signupForm = document.getElementById('signupForm');
+        const signinTab = document.getElementById('signinTabBtn');
+        const signupTab = document.getElementById('signupTabBtn');
+        const title = document.getElementById('authModalTitle');
+        if (tab === 'signin') {
+            signinForm.style.display = 'block';
+            signupForm.style.display = 'none';
+            signinTab.classList.add('active');
+            signupTab.classList.remove('active');
+            title.textContent = 'Welcome Back';
+        } else {
+            signinForm.style.display = 'none';
+            signupForm.style.display = 'block';
+            signinTab.classList.remove('active');
+            signupTab.classList.add('active');
+            title.textContent = 'Create Account';
+        }
+    }
+
+    async function signup() {
+        const name = document.getElementById('signupName').value;
+        const email = document.getElementById('signupEmail').value;
+        const pwd = document.getElementById('signupPassword').value;
+        const confirm = document.getElementById('signupConfirmPassword').value;
+        const msgDiv = document.getElementById('authMessage');
+        if (pwd !== confirm) { msgDiv.innerHTML = '<span class="text-danger">Passwords do not match!</span>'; return; }
+        try {
+            const res = await fetch(`${API_URL}/auth/signup`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password: pwd, full_name: name })
+            });
+            const data = await res.json();
+            if (data.success) {
+                msgDiv.innerHTML = '<span class="text-success">Account created! Please sign in.</span>';
+                showToast('Account created! Please sign in.', 'success');
+                setTimeout(() => {
+                    bootstrap.Modal.getInstance(document.getElementById('authModal')).hide();
+                    switchAuthTab('signin');
+                }, 2000);
+            } else {
+                msgDiv.innerHTML = `<span class="text-danger">${data.detail || data.error || 'Signup failed'}</span>`;
+            }
+        } catch (err) {
+            msgDiv.innerHTML = '<span class="text-danger">Network error. Is server running?</span>';
+        }
+    }
+
+    async function signin() {
+        const email = document.getElementById('signinEmail').value;
+        const pwd = document.getElementById('signinPassword').value;
+        const msgDiv = document.getElementById('authMessage');
+        try {
+            const res = await fetch(`${API_URL}/auth/signin`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password: pwd })
+            });
+            const data = await res.json();
+            if (data.success) {
+                const token = data.session;
+                localStorage.setItem('session_token', token);
+                localStorage.setItem('user_email', data.user.email);
+                currentSession = token;
+                const modal = bootstrap.Modal.getInstance(document.getElementById('authModal'));
+                if (modal) modal.hide();
+                updateUIForLoggedInUser(data.user.email);
+                showToast('Login successful!', 'success');
+                setTimeout(() => loadLinkedAccounts(), 500);
+            } else {
+                msgDiv.innerHTML = `<span class="text-danger">${data.detail || 'Invalid credentials'}</span>`;
+            }
+        } catch (err) {
+            msgDiv.innerHTML = '<span class="text-danger">Network error.</span>';
+        }
+    }
+
+    function updateUIForLoggedInUser(email) {
+        document.getElementById('guestView').style.display = 'none';
+        const userView = document.getElementById('userView');
+        userView.style.display = 'flex';
+        document.getElementById('userEmail').textContent = email;
+        document.getElementById('plaidSection').style.display = 'block';
+    }
+
+    function checkLoginStatus() {
+        const token = localStorage.getItem('session_token');
+        if (token && token !== 'undefined') {
+            currentSession = token;
+            const email = localStorage.getItem('user_email');
+            if (email) {
+                updateUIForLoggedInUser(email);
+                setTimeout(() => loadLinkedAccounts(), 500);
+            }
+        } else {
+            localStorage.removeItem('session_token');
+            localStorage.removeItem('user_email');
+            currentSession = null;
+        }
+    }
+
+    async function logout() {
+        const token = localStorage.getItem('session_token');
+        if (token) {
+            try {
+                await fetch(`${API_URL}/auth/signout`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+            } catch(e) {}
+        }
+        localStorage.clear();
+        currentSession = null;
+        document.getElementById('guestView').style.display = 'flex';
+        const userView = document.getElementById('userView');
+        userView.style.display = 'none';
+        document.getElementById('plaidSection').style.display = 'none';
+        document.getElementById('linkedAccounts').innerHTML = `<div class="text-center text-muted py-3"><i class="fas fa-university fa-2x"></i><p>No bank accounts linked. Click "Connect Bank".</p></div>`;
+        showToast('Logged out successfully', 'info');
+        // Reload to reset UI state completely
+        location.reload();
+    }
+
+    function toggleUserMenu() {
+        const menu = document.getElementById('userMenu');
+        menu.classList.toggle('show');
+    }
+    document.addEventListener('click', function(e) {
+        const menu = document.getElementById('userMenu');
+        const avatar = document.querySelector('.user-avatar');
+        if (menu && avatar && !avatar.contains(e.target) && !menu.contains(e.target)) menu.classList.remove('show');
+    });
+
+    // ---------- Plaid ----------
+    async function connectBank() {
+        const token = localStorage.getItem('session_token');
+        if (!token) { showToast('Please login first!', 'warning'); openAuthModal('signin'); return; }
+        showToast('Creating secure connection...', 'info');
+        try {
+            const res = await fetch(`${API_URL}/plaid/create-link-token`, {
+                method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.status === 401) {
+                localStorage.clear(); showToast('Session expired. Please login again.', 'warning'); openAuthModal('signin');
+                return;
+            }
+            const data = await res.json();
+            if (!data.success) { showToast('Error: ' + (data.error || 'Failed'), 'error'); return; }
+            const handler = Plaid.create({
+                token: data.link_token,
+                onSuccess: async (public_token, metadata) => {
+                    showToast('Exchanging token...', 'info');
+                    const exchange = await fetch(`${API_URL}/plaid/exchange-token`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify({ public_token, institution_name: metadata.institution.name })
+                    });
+                    const exchangeData = await exchange.json();
+                    if (exchangeData.success) {
+                        showToast(`✅ Connected to ${metadata.institution.name}!`, 'success');
+                        loadLinkedAccounts();
+                    } else showToast('Failed to complete connection', 'error');
+                },
+                onExit: () => showToast('Connection cancelled', 'warning')
+            });
+            handler.open();
+        } catch (err) { showToast('Error connecting bank.', 'error'); }
+    }
+
+    async function loadLinkedAccounts() {
+        const token = localStorage.getItem('session_token');
+        if (!token) return;
+        try {
+            const res = await fetch(`${API_URL}/plaid/accounts`, { headers: { 'Authorization': `Bearer ${token}` } });
+            if (res.status === 401) {
+                localStorage.clear();
+                document.getElementById('guestView').style.display = 'flex';
+                document.getElementById('userView').style.display = 'none';
+                document.getElementById('plaidSection').style.display = 'none';
+                return;
+            }
+            const data = await res.json();
+            const div = document.getElementById('linkedAccounts');
+            if (data.success && data.accounts && data.accounts.length) {
+                let html = `<div class="row"><div class="col-12 mb-3 alert alert-success">${data.accounts.length} account(s) connected</div></div><div class="row">`;
+                data.accounts.forEach(acc => {
+                    const bal = acc.balances?.current || 0;
+                    html += `<div class="col-md-6 mb-3"><div class="card bank-card"><div class="card-body"><strong>${acc.name}</strong><br><span class="h5">$${bal.toLocaleString()}</span><br><small>****${acc.mask || '0000'}</small></div></div></div>`;
+                });
+                html += `</div><div class="mt-2"><button class="btn btn-sm btn-outline-primary" onclick="syncTransactions()">Sync Latest Transactions</button></div>`;
+                div.innerHTML = html;
+            } else {
+                div.innerHTML = `<div class="text-center text-muted py-3"><i class="fas fa-university fa-2x"></i><p>No accounts linked.<br>Click "Connect Bank".</p><small>Sandbox: user_good / pass_good</small></div>`;
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    async function syncTransactions() {
+        const token = localStorage.getItem('session_token');
+        if (!token) { showToast('Login first!', 'warning'); return; }
+        showToast('Syncing...', 'info');
+        try {
+            const res = await fetch(`${API_URL}/plaid/sync-transactions`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+            if (res.status === 401) { localStorage.clear(); showToast('Session expired', 'warning'); openAuthModal('signin'); return; }
+            const data = await res.json();
+            if (data.success) showToast(`✅ Synced ${data.total_transactions_synced} transactions!`, 'success');
+            else showToast('Sync failed', 'error');
+        } catch(e) { showToast('Error syncing', 'error'); }
+    }
+
+    // ---------- Prediction & Dashboard ----------
+    const customerDatabase = [
+        { id:1, CreditScore:699, Age:52, Balance:26449, Tenure:3, NumOfProducts:1, HasCrCard:1, IsActiveMember:0, EstimatedSalary:50000 },
+        { id:2, CreditScore:750, Age:35, Balance:150000, Tenure:5, NumOfProducts:2, HasCrCard:1, IsActiveMember:1, EstimatedSalary:80000 },
+        { id:3, CreditScore:580, Age:45, Balance:5000, Tenure:1, NumOfProducts:1, HasCrCard:0, IsActiveMember:0, EstimatedSalary:30000 },
+        { id:4, CreditScore:820, Age:28, Balance:75000, Tenure:4, NumOfProducts:3, HasCrCard:1, IsActiveMember:1, EstimatedSalary:95000 },
+        { id:5, CreditScore:650, Age:58, Balance:32000, Tenure:6, NumOfProducts:1, HasCrCard:1, IsActiveMember:0, EstimatedSalary:45000 }
+    ];
+
+    async function fetchAllPredictions() {
+        let results = [];
+        for (let c of customerDatabase) {
+            try {
+                let res = await fetch(`${API_URL}/predict`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(c) });
+                if (res.ok) { let pred = await res.json(); results.push({...c, churn_probability: pred.churn_probability}); }
+                else results.push({...c, churn_probability: Math.random()*0.8});
+            } catch(e) { results.push({...c, churn_probability: Math.random()*0.8}); }
+        }
+        return results;
+    }
+
+    function updateKPIs(customers) {
+        let total = customers.length, churned = customers.filter(c=>c.churn_probability>0.5).length;
+        let rate = (churned/total*100).toFixed(1), avgProb = (customers.reduce((s,c)=>s+c.churn_probability,0)/total*100).toFixed(1);
+        document.getElementById('totalCustomers').innerText = total;
+        document.getElementById('predictedChurn').innerText = churned;
+        document.getElementById('churnRate').innerText = rate+'%';
+        document.getElementById('avgProbability').innerText = avgProb+'%';
+    }
+
+    function updateHighRiskTable(customers) {
+        let high = customers.filter(c=>c.churn_probability>0.4).sort((a,b)=>b.churn_probability-a.churn_probability);
+        let tbody = document.getElementById('highRiskTable');
+        if (high.length===0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center">✅ No high-risk customers</td></tr>'; return; }
+        tbody.innerHTML = high.slice(0,5).map(c=>`<tr><td>#${c.id}</td><td>${c.CreditScore}</td><td>${c.Age}</td><td>$${c.Balance.toLocaleString()}</td><td><span class="badge bg-danger">${c.churn_probability>0.7?'Critical':'High'}</span></td><td>${(c.churn_probability*100).toFixed(1)}%</td><td><button class="btn-gradient btn-sm" onclick="alert('Churn: ${(c.churn_probability*100).toFixed(1)}%')">View</button></td></tr>`).join('');
+    }
+
+    function updateCharts(customers) {
+        let churned = customers.filter(c=>c.churn_probability>0.5).length;
+        let not = customers.length - churned;
+        let high = customers.filter(c=>c.churn_probability>0.7).length;
+        let med = customers.filter(c=>c.churn_probability>0.3 && c.churn_probability<=0.7).length;
+        let low = customers.filter(c=>c.churn_probability<=0.3).length;
+        if (churnChart) { churnChart.data.datasets[0].data = [churned, not]; churnChart.update(); }
+        else { let ctx = document.getElementById('churnChart').getContext('2d'); churnChart = new Chart(ctx, { type:'doughnut', data:{ labels:['Will Churn','Will Not Churn'], datasets:[{ data:[churned,not], backgroundColor:['#dc3545','#28a745'] }] } }); }
+        if (riskChart) { riskChart.data.datasets[0].data = [high, med, low]; riskChart.update(); }
+        else { let ctx = document.getElementById('riskChart').getContext('2d'); riskChart = new Chart(ctx, { type:'bar', data:{ labels:['High','Medium','Low'], datasets:[{ label:'Customers', data:[high,med,low], backgroundColor:['#dc3545','#ffc107','#28a745'] }] } }); }
+    }
+
+    async function analyzeProfile() {
+        let userData = {
+            CreditScore: parseInt(document.getElementById('creditScore').value),
+            Age: parseInt(document.getElementById('age').value),
+            Balance: parseFloat(document.getElementById('balance').value),
+            Tenure: 3,
+            NumOfProducts: parseInt(document.getElementById('numProducts').value),
+            HasCrCard: 1,
+            IsActiveMember: parseInt(document.getElementById('activeMember').value),
+            EstimatedSalary: 75000,
+            Gender: "Male",
+            Country: "USA"
+        };
+        let userProfile = {
+            credit_score: userData.CreditScore,
+            annual_income: 75000,
+            state: document.getElementById('state').value,
+            existing_banks: [],
+            recent_inquiries: 1,
+            business_owner: false,
+            monthly_dd_amount: parseFloat(document.getElementById('monthlyDD').value),
+            risk_tolerance: document.getElementById('riskTolerance').value
+        };
+        try {
+            let score = await (await fetch(`${API_URL}/financial-score`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(userData) })).json();
+            document.getElementById('financialScore').innerText = score.optimization_score;
+            document.getElementById('optimizationScore').innerText = score.rating;
+            let earn = await (await fetch(`${API_URL}/earning-potential`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(userData) })).json();
+            document.getElementById('earningPotential').innerText = `$${earn.annual_earning_potential}`;
+            let bonus = await (await fetch(`${API_URL}/bonuses/match-user`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(userProfile) })).json();
+            displayBonusRecommendations(bonus.top_recommendations);
+            let plan = await (await fetch(`${API_URL}/optimization-plan`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(userData) })).json();
+            document.getElementById('optimizationPlan').innerHTML = `<div class="alert alert-info"><strong>Status:</strong> ${plan.current_state.financial_health} | Churn Risk: ${plan.current_state.churn_risk}</div><h5>Actions</h5><ul>${plan.recommendations.slice(0,3).map(r=>`<li>${r}</li>`).join('')}</ul><p>💰 Potential: $${plan.earning_opportunities.annual_earning_potential}/year</p>`;
+        } catch(e) { console.error(e); }
+    }
+
+    function displayBonusRecommendations(list) {
+        let html = '';
+        (list || []).slice(0,4).forEach(rec => {
+            let b = rec.bonus;
+            let riskClass = b.risk_level === 'High' ? 'risk-high' : (b.risk_level === 'Medium' ? 'risk-medium' : 'risk-low');
+            html += `<div class="col-md-6 mb-3"><div class="bonus-card ${riskClass}"><div class="d-flex justify-content-between"><div><h5>${b.bank_name}</h5><h6 class="text-success">$${b.bonus_amount} Bonus</h6></div><span class="badge-effort badge-effort-${b.effort_level.toLowerCase()}">${b.effort_level}</span></div><p class="small">${b.requirements.substring(0,100)}...</p><div><span class="badge bg-info">Match: ${rec.match_score}%</span></div></div></div>`;
+        });
+        document.getElementById('bonusRecommendations').innerHTML = html || '<div class="alert alert-info">No matches. Adjust filters.</div>';
+    }
+
+    async function refreshAllData() {
+        document.getElementById('statusBadge').innerHTML = '🟡 Loading...';
+        let customers = await fetchAllPredictions();
+        updateKPIs(customers); updateHighRiskTable(customers); updateCharts(customers);
+        document.getElementById('statusBadge').innerHTML = '🟢 Connected';
+        document.getElementById('lastUpdate').innerHTML = `Last update: ${new Date().toLocaleTimeString()}`;
+    }
+    function startAutoRefresh() { if (refreshInterval) clearInterval(refreshInterval); refreshInterval = setInterval(refreshAllData, 30000); }
+    async function loadRequirements() {
+        try {
+            let res = await fetch(`${API_URL}/tracker/all`);
+            let data = await res.json();
+            let reqDiv = document.getElementById('requirementsList');
+            if (!reqDiv) return;
+            if (!data.requirements || data.requirements.length===0) { reqDiv.innerHTML = '<div class="alert alert-info">No active requirements. Discover bank bonuses to start tracking!</div>'; return; }
+            let html = '<div class="row">';
+            data.requirements.slice(0,3).forEach(r => { html += `<div class="col-md-4 mb-3"><div class="card"><div class="card-body"><h6>${r.bank_name}</h6><div class="progress mb-2" style="height:6px"><div class="progress-bar" style="width:${r.progress_percentage}%"></div></div><small>${r.description}</small></div></div></div>`; });
+            html += '</div>';
+            reqDiv.innerHTML = html;
+        } catch(e) { console.error(e); }
+    }
+
+    function initApp() {
+        refreshAllData(); startAutoRefresh(); analyzeProfile(); checkLoginStatus();
+        if (document.getElementById('requirementsList')) { loadRequirements(); setInterval(loadRequirements, 60000); }
+    }
+    if (typeof bootstrap !== 'undefined') initApp();
+    else { let s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js'; s.onload = initApp; document.head.appendChild(s); }
+</script>
+</body>
+</html>
